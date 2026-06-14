@@ -1,0 +1,201 @@
+{
+  "info": {
+    "name": "StudentPortal",
+    "_postman_id": "9f3a2e10-44b1-4c2a-8e2a-1d6f0c3a5b21",
+    "description": "Mock API collection for the Student Portal Management System frontend. Covers students, enrollment, grades, profile updates, and record deletion, with test scripts asserting status codes and response structure.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET Students",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/students",
+          "host": ["{{baseUrl}}"],
+          "path": ["students"]
+        },
+        "description": "Returns the list of enrolled students."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response is an array of student records', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.be.an('array');",
+              "    if (body.length > 0) {",
+              "        pm.expect(body[0]).to.have.property('id');",
+              "        pm.expect(body[0]).to.have.property('name');",
+              "        pm.expect(body[0]).to.have.property('gpa');",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "POST Enroll Student",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"studentId\": \"SP-2046\",\n  \"courseId\": \"CS301\",\n  \"term\": \"Spring 2026\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/enroll",
+          "host": ["{{baseUrl}}"],
+          "path": ["enroll"]
+        },
+        "description": "Enrolls a student into a course for the given term."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test('Response contains enrollmentId and studentId', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.property('enrollmentId');",
+              "    pm.expect(body).to.have.property('studentId', 'SP-2046');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "GET Grades",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/students/{{studentId}}/grades",
+          "host": ["{{baseUrl}}"],
+          "path": ["students", "{{studentId}}", "grades"]
+        },
+        "description": "Returns the grades dashboard data for a student."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response time is below 200ms', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(200);",
+              "});",
+              "",
+              "pm.test('Response contains grades array', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.property('grades');",
+              "    pm.expect(body.grades).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "PUT Update Profile",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"aanya.krishnan@students.spms.edu\",\n  \"phone\": \"+91-90000-12345\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/students/{{studentId}}/profile",
+          "host": ["{{baseUrl}}"],
+          "path": ["students", "{{studentId}}", "profile"]
+        },
+        "description": "Updates contact details on a student's profile."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Updated email is reflected in response', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.email).to.eql('aanya.krishnan@students.spms.edu');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "DELETE Record",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/records/{{recordId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["records", "{{recordId}}"]
+        },
+        "description": "Removes an archived enrollment record."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 204', function () {",
+              "    pm.response.to.have.status(204);",
+              "});",
+              "",
+              "pm.test('Response body is empty', function () {",
+              "    pm.expect(pm.response.text()).to.eql('');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "https://api.studentportal.mock/v1" },
+    { "key": "studentId", "value": "SP-2046" },
+    { "key": "recordId", "value": "REC-7781" }
+  ]
+}

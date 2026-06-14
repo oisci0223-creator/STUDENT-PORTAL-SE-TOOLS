@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Student Portal — Control Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#EEF1ED;
+    --surface:#FFFFFF;
+    --ink:#1E2B3A;
+    --ink-soft:#5B6B72;
+    --line:#D6DCD6;
+    --teal:#2F5D50;
+    --teal-soft:#E4ECE8;
+    --amber:#E0A458;
+    --amber-soft:#FBF1E1;
+    --green:#3E8160;
+    --green-soft:#E5F1EA;
+    --red:#C1543C;
+    --red-soft:#FBEAE6;
+    --blue:#3C5A78;
+    --blue-soft:#E7ECF1;
+    --font-display:'IBM Plex Serif', serif;
+    --font-body:'IBM Plex Sans', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+    --radius:10px;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{ color:var(--teal); }
+  :focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+
+  .app{ max-width:1180px; margin:0 auto; padding:28px 20px 60px; }
+
+  /* ---------- Header / Record Card ---------- */
+  .record-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px 26px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    flex-wrap:wrap;
+    position:relative;
+    overflow:hidden;
+  }
+  .record-card::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height:6px;
+    background:repeating-linear-gradient(90deg, var(--teal) 0 24px, transparent 24px 32px);
+    opacity:.35;
+  }
+  .record-card .id-block{ display:flex; align-items:center; gap:16px; }
+  .crest{
+    width:54px; height:54px; border-radius:50%;
+    border:2px solid var(--teal);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display);
+    font-weight:700; font-size:20px; color:var(--teal);
+    flex-shrink:0;
+  }
+  .record-card h1{
+    font-family:var(--font-display);
+    font-size:1.5rem;
+    margin:0 0 4px;
+    letter-spacing:.01em;
+  }
+  .record-card .meta{
+    font-family:var(--font-mono);
+    font-size:.78rem;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:.08em;
+  }
+  .record-card .ledger-stats{
+    display:flex; gap:28px; flex-wrap:wrap;
+    font-family:var(--font-mono);
+  }
+  .record-card .ledger-stats div{ text-align:right; }
+  .record-card .ledger-stats .num{ font-size:1.2rem; font-weight:600; color:var(--teal); }
+  .record-card .ledger-stats .lbl{ font-size:.7rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.08em; }
+
+  /* ---------- Tabs ---------- */
+  .tabbar{
+    display:flex;
+    gap:4px;
+    margin-top:22px;
+    border-bottom:1px solid var(--line);
+    overflow-x:auto;
+    -ms-overflow-style:none;
+    scrollbar-width:none;
+  }
+  .tabbar::-webkit-scrollbar{ display:none; }
+  .tab-btn{
+    font-family:var(--font-mono);
+    font-size:.8rem;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    background:#E2E7E3;
+    color:var(--ink-soft);
+    border:1px solid var(--line);
+    border-bottom:none;
+    padding:11px 20px 9px;
+    border-radius:8px 8px 0 0;
+    cursor:pointer;
+    white-space:nowrap;
+    transform:translateY(1px);
+    transition:background .15s, color .15s, transform .15s;
+  }
+  .tab-btn:hover{ color:var(--ink); }
+  .tab-btn[aria-selected="true"]{
+    background:var(--surface);
+    color:var(--teal);
+    font-weight:600;
+    border-bottom:1px solid var(--surface);
+    transform:translateY(0);
+  }
+  .tab-panel{ display:none; padding-top:24px; }
+  .tab-panel.active{ display:block; animation:fade .25s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- Generic section/card ---------- */
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .section-head h2{ font-family:var(--font-display); font-size:1.25rem; margin:0; }
+  .section-head .eyebrow{ font-family:var(--font-mono); font-size:.72rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.12em; }
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 20px;
+  }
+
+  /* ---------- Stat cards ---------- */
+  .stat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+  .stat-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-left:4px solid var(--teal);
+    border-radius:var(--radius);
+    padding:16px 18px;
+  }
+  .stat-card.amber{ border-left-color:var(--amber); }
+  .stat-card.green{ border-left-color:var(--green); }
+  .stat-card.blue{ border-left-color:var(--blue); }
+  .stat-card .val{ font-family:var(--font-display); font-size:1.9rem; font-weight:600; line-height:1.1; }
+  .stat-card .lbl{ font-family:var(--font-mono); font-size:.72rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.09em; margin-top:6px; }
+  .stat-card .delta{ font-size:.78rem; margin-top:8px; color:var(--green); }
+  .stat-card .delta.down{ color:var(--red); }
+
+  /* ---------- Layout grids ---------- */
+  .grid-2{ display:grid; grid-template-columns:1.4fr 1fr; gap:18px; margin-bottom:24px; }
+  .grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+
+  /* ---------- Table ---------- */
+  table{ width:100%; border-collapse:collapse; font-size:.88rem; }
+  th, td{ text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
+  th{ font-family:var(--font-mono); font-size:.7rem; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft); font-weight:500; }
+  tbody tr:hover{ background:var(--teal-soft); }
+  .pill{ display:inline-block; padding:2px 10px; border-radius:99px; font-size:.74rem; font-weight:500; font-family:var(--font-mono); }
+  .pill.active{ background:var(--green-soft); color:var(--green); }
+  .pill.probation{ background:var(--red-soft); color:var(--red); }
+  .pill.graduated{ background:var(--blue-soft); color:var(--blue); }
+
+  /* ---------- Notifications ---------- */
+  .notif-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  .notif-list li{ display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); font-size:.88rem; }
+  .notif-list li:last-child{ border-bottom:none; padding-bottom:0; }
+  .notif-dot{ width:8px; height:8px; border-radius:50%; background:var(--amber); margin-top:6px; flex-shrink:0; }
+  .notif-time{ font-family:var(--font-mono); font-size:.72rem; color:var(--ink-soft); white-space:nowrap; }
+  .notif-body{ flex:1; }
+  .notif-body strong{ display:block; font-weight:600; }
+
+  /* ---------- Pipeline ---------- */
+  .repo-strip{ display:flex; gap:16px; align-items:center; font-family:var(--font-mono); font-size:.82rem; color:var(--ink-soft); flex-wrap:wrap; margin-bottom:18px; }
+  .branch-chip{ background:var(--surface); border:1px solid var(--line); border-radius:99px; padding:3px 12px; display:inline-flex; align-items:center; gap:6px; }
+  .branch-chip.main{ color:var(--teal); border-color:var(--teal); }
+  .branch-chip.dev{ color:var(--blue); border-color:var(--blue); }
+
+  .stage-row{ display:flex; gap:0; margin:18px 0 24px; overflow-x:auto; }
+  .stage{
+    flex:1; min-width:190px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    position:relative;
+    margin-right:14px;
+  }
+  .stage:last-child{ margin-right:0; }
+  .stage::after{
+    content:"→";
+    position:absolute; right:-22px; top:50%; transform:translateY(-50%);
+    color:var(--ink-soft); font-size:1.1rem;
+  }
+  .stage:last-child::after{ content:""; }
+  .stage .stage-num{ font-family:var(--font-mono); font-size:.7rem; color:var(--ink-soft); letter-spacing:.1em; }
+  .stage h3{ font-family:var(--font-display); font-size:1.05rem; margin:4px 0 6px; }
+  .stage p{ font-size:.8rem; color:var(--ink-soft); margin:0; }
+  .stamp{
+    margin-top:12px;
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:var(--font-mono); font-size:.7rem; font-weight:600;
+    text-transform:uppercase; letter-spacing:.1em;
+    border:2px dashed var(--green);
+    color:var(--green);
+    padding:4px 10px;
+    border-radius:6px;
+    transform:rotate(-3deg);
+  }
+
+  .run-table{ font-family:var(--font-mono); font-size:.82rem; }
+  .status-ok{ color:var(--green); font-weight:600; }
+
+  pre.code{
+    background:#1E2B3A;
+    color:#E4ECE8;
+    font-family:var(--font-mono);
+    font-size:.78rem;
+    line-height:1.6;
+    padding:18px 20px;
+    border-radius:var(--radius);
+    overflow-x:auto;
+  }
+  pre.code .c-key{ color:#9ED1B8; }
+  pre.code .c-str{ color:#E0A458; }
+  pre.code .c-cmt{ color:#7C8A92; }
+
+  /* ---------- Tests / Postman ---------- */
+  .req-row{ display:flex; align-items:center; gap:10px; }
+  .method{
+    font-family:var(--font-mono); font-weight:600; font-size:.72rem;
+    padding:2px 8px; border-radius:5px; min-width:52px; text-align:center;
+  }
+  .method.get{ background:var(--blue-soft); color:var(--blue); }
+  .method.post{ background:var(--green-soft); color:var(--green); }
+  .method.put{ background:var(--amber-soft); color:#9C6B1F; }
+  .method.delete{ background:var(--red-soft); color:var(--red); }
+  .assert-list{ margin:4px 0 0; padding-left:0; list-style:none; font-size:.78rem; color:var(--ink-soft); }
+  .assert-list li{ display:flex; gap:6px; align-items:flex-start; margin-top:3px; }
+  .assert-pass::before{ content:"✓"; color:var(--green); font-weight:700; }
+  .assert-fail::before{ content:"✗"; color:var(--red); font-weight:700; }
+
+  .metrics-row{ display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .donut-wrap{ width:140px; height:140px; flex-shrink:0; position:relative; }
+  .donut-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .donut-center .num{ font-family:var(--font-display); font-size:1.6rem; font-weight:700; color:var(--green); }
+  .donut-center .lbl{ font-family:var(--font-mono); font-size:.65rem; color:var(--ink-soft); text-transform:uppercase; }
+
+  /* ---------- Sprint board ---------- */
+  .board{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .board-col{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px; min-height:120px; }
+  .board-col h3{
+    font-family:var(--font-mono); font-size:.74rem; text-transform:uppercase; letter-spacing:.1em;
+    color:var(--ink-soft); margin:0 0 12px; padding-bottom:8px; border-bottom:1px solid var(--line);
+    display:flex; justify-content:space-between;
+  }
+  .ticket{
+    border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:10px;
+    font-size:.84rem; background:#FBFCFA;
+  }
+  .ticket:last-child{ margin-bottom:0; }
+  .ticket .key{ font-family:var(--font-mono); font-size:.7rem; color:var(--teal); font-weight:600; display:block; margin-bottom:4px; }
+  .ticket .feature-link{ display:inline-block; margin-top:8px; font-size:.7rem; font-family:var(--font-mono); color:var(--ink-soft); border:1px solid var(--line); border-radius:99px; padding:2px 8px; }
+  .ticket .pts{ float:right; font-family:var(--font-mono); font-size:.7rem; color:var(--ink-soft); }
+
+  footer{ margin-top:36px; text-align:center; font-family:var(--font-mono); font-size:.72rem; color:var(--ink-soft); }
+
+  @media (max-width: 880px){
+    .stat-grid{ grid-template-columns:repeat(2,1fr); }
+    .grid-2{ grid-template-columns:1fr; }
+    .grid-3{ grid-template-columns:1fr; }
+    .board{ grid-template-columns:1fr; }
+    .stage-row{ flex-direction:column; }
+    .stage{ margin-right:0; margin-bottom:14px; }
+    .stage::after{ content:"↓"; right:50%; top:auto; bottom:-22px; transform:translateX(50%); }
+    .stage:last-child::after{ content:""; }
+    .record-card{ flex-direction:column; align-items:flex-start; }
+    .record-card .ledger-stats{ width:100%; justify-content:space-between; }
+    .record-card .ledger-stats div{ text-align:left; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== HEADER / RECORD CARD ===================== -->
+  <header class="record-card">
+    <div class="id-block">
+      <div class="crest">SP</div>
+      <div>
+        <h1>Student Portal · Control Room</h1>
+        <div class="meta">Record No. SPMS-2026-014 &nbsp;·&nbsp; Term: Spring 2026 &nbsp;·&nbsp; Updated 14 Jun 2026</div>
+      </div>
+    </div>
+    <div class="ledger-stats">
+      <div><div class="num">1,248</div><div class="lbl">Students</div></div>
+      <div><div class="num">86</div><div class="lbl">Courses</div></div>
+      <div><div class="num">3.42</div><div class="lbl">Avg GPA</div></div>
+    </div>
+  </header>
+
+  <!-- ===================== TABS ===================== -->
+  <nav class="tabbar" role="tablist" aria-label="Dashboard sections">
+    <button class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-portal" id="tab-portal">Portal</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-pipeline" id="tab-pipeline">CI/CD Pipeline</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-tests" id="tab-tests">API Tests</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-sprint" id="tab-sprint">Sprint Board</button>
+  </nav>
+
+  <!-- ===================== PORTAL TAB ===================== -->
+  <section id="panel-portal" class="tab-panel active" role="tabpanel" aria-labelledby="tab-portal">
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="val">1,248</div>
+        <div class="lbl">Enrolled Students</div>
+        <div class="delta">▲ 3.1% vs last term</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="val">86</div>
+        <div class="lbl">Active Courses</div>
+        <div class="delta">▲ 4 new sections</div>
+      </div>
+      <div class="stat-card green">
+        <div class="val">3.42</div>
+        <div class="lbl">Average GPA</div>
+        <div class="delta">▲ 0.06 vs last term</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="val">7</div>
+        <div class="lbl">Open Notifications</div>
+        <div class="delta down">▼ 2 resolved today</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-head">
+          <h2>Enrollment by Department</h2>
+          <span class="eyebrow">Fall intake snapshot</span>
+        </div>
+        <canvas id="enrollChart" height="220" aria-label="Bar chart of student enrollment by department" role="img"></canvas>
+      </div>
+      <div class="card">
+        <div class="section-head">
+          <h2>Grade Distribution</h2>
+          <span class="eyebrow">SP-100 · Grades dashboard</span>
+        </div>
+        <canvas id="gradeChart" height="220" aria-label="Doughnut chart of grade distribution" role="img"></canvas>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-head">
+          <h2>Student Records</h2>
+          <span class="eyebrow">SP-101 · Enrollment management</span>
+        </div>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Program</th><th>Credits</th><th>GPA</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>SP-2041</td><td>Aanya Krishnan</td><td>B.Sc Computer Science</td><td>96</td><td>3.78</td><td><span class="pill active">Active</span></td></tr>
+            <tr><td>SP-2042</td><td>Rohan Mehta</td><td>B.A Economics</td><td>88</td><td>3.21</td><td><span class="pill active">Active</span></td></tr>
+            <tr><td>SP-2043</td><td>Priya Nair</td><td>B.Tech Electronics</td><td>102</td><td>3.91</td><td><span class="pill active">Active</span></td></tr>
+            <tr><td>SP-2044</td><td>Karthik Iyer</td><td>B.Sc Mathematics</td><td>64</td><td>2.85</td><td><span class="pill probation">Probation</span></td></tr>
+            <tr><td>SP-2045</td><td>Fatima Sheikh</td><td>B.A History</td><td>110</td><td>3.55</td><td><span class="pill graduated">Graduated</span></td></tr>
+            <tr><td>SP-2046</td><td>Devansh Rao</td><td>B.Tech Mechanical</td><td>72</td><td>3.10</td><td><span class="pill active">Active</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>Notifications</h2>
+          <span class="eyebrow">SP-102 · In progress</span>
+        </div>
+        <ul class="notif-list">
+          <li><span class="notif-dot"></span><div class="notif-body"><strong>Grade posted</strong>CS301 · Data Structures result is now available.</div><span class="notif-time">2h ago</span></li>
+          <li><span class="notif-dot"></span><div class="notif-body"><strong>Enrollment confirmed</strong>Spring 2026 registration locked in.</div><span class="notif-time">1d ago</span></li>
+          <li><span class="notif-dot"></span><div class="notif-body"><strong>Fee payment due</strong>Tuition balance due in 5 days.</div><span class="notif-time">1d ago</span></li>
+          <li><span class="notif-dot"></span><div class="notif-body"><strong>Library hours extended</strong>Open until midnight during exam week.</div><span class="notif-time">3d ago</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PIPELINE TAB ===================== -->
+  <section id="panel-pipeline" class="tab-panel" role="tabpanel" aria-labelledby="tab-pipeline">
+
+    <div class="section-head">
+      <h2>GitHub Actions · Continuous Deployment</h2>
+      <span class="eyebrow">SP-103 · Automated CI/CD on push to main</span>
+    </div>
+
+    <div class="repo-strip">
+      <span>📁 github.com/student-portal/frontend</span>
+      <span class="branch-chip main">● main — protected, auto-deploy</span>
+      <span class="branch-chip dev">● dev — feature integration</span>
+      <span>Workflow: <code>.github/workflows/deploy.yml</code></span>
+    </div>
+
+    <div class="stage-row">
+      <div class="stage">
+        <div class="stage-num">STAGE 01</div>
+        <h3>Plan</h3>
+        <p>Checkout repo, install dependencies, prepare lint configuration on every push to <code>main</code>.</p>
+        <div class="stamp">✓ Passed</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">STAGE 02</div>
+        <h3>Source</h3>
+        <p>Confirm branch &amp; commit metadata, resolve <code>HEAD</code> against <code>main</code> for traceability.</p>
+        <div class="stamp">✓ Passed</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">STAGE 03</div>
+        <h3>Execute</h3>
+        <p>Run <code>eslint</code>, build the production bundle, and execute the front-end test suite.</p>
+        <div class="stamp">✓ Passed</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">STAGE 04</div>
+        <h3>Evidence</h3>
+        <p>Upload build artifact, deploy to GitHub Pages, and record the run as deployment evidence.</p>
+        <div class="stamp">✓ Passed</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-head">
+          <h2>Recent Workflow Runs</h2>
+          <span class="eyebrow">Actions tab</span>
+        </div>
+        <table class="run-table">
+          <thead><tr><th>Run</th><th>Commit</th><th>Branch</th><th>Status</th><th>Duration</th></tr></thead>
+          <tbody>
+            <tr><td>#48</td><td>a3f9c1d "Fix grade chart rounding"</td><td>main</td><td class="status-ok">✓ success</td><td>1m 42s</td></tr>
+            <tr><td>#47</td><td>7e2b88a "Add notification badge"</td><td>dev → main</td><td class="status-ok">✓ success</td><td>1m 38s</td></tr>
+            <tr><td>#46</td><td>1c4d902 "Update enrollment table styles"</td><td>main</td><td class="status-ok">✓ success</td><td>1m 55s</td></tr>
+            <tr><td>#45</td><td>9f0a77e "Initial CI setup"</td><td>main</td><td class="status-ok">✓ success</td><td>2m 10s</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>deploy.yml</h2>
+          <span class="eyebrow">Workflow definition</span>
+        </div>
+        <pre class="code"><span class="c-cmt"># .github/workflows/deploy.yml</span>
+<span class="c-key">name:</span> <span class="c-str">Deploy Student Portal Frontend</span>
+<span class="c-key">on:</span>
+  <span class="c-key">push:</span>
+    <span class="c-key">branches:</span> [<span class="c-str">main</span>]
+
+<span class="c-key">jobs:</span>
+  <span class="c-key">plan:</span>      <span class="c-cmt"># checkout + install deps</span>
+  <span class="c-key">source:</span>    <span class="c-cmt"># verify branch & commit</span>
+  <span class="c-key">execute:</span>   <span class="c-cmt"># lint, build, test</span>
+  <span class="c-key">evidence:</span>  <span class="c-cmt"># upload artifact + deploy</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TESTS TAB ===================== -->
+  <section id="panel-tests" class="tab-panel" role="tabpanel" aria-labelledby="tab-tests">
+
+    <div class="section-head">
+      <h2>Postman · API Test Results</h2>
+      <span class="eyebrow">SP-106 · Automated API test coverage</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-head">
+          <h2>StudentPortal.postman_collection.json</h2>
+          <span class="eyebrow">5 requests · 9 assertions</span>
+        </div>
+
+        <div class="req-row" style="margin-top:6px;"><span class="method get">GET</span> <strong>/students</strong></div>
+        <ul class="assert-list">
+          <li class="assert-pass">Status code is 200</li>
+          <li class="assert-pass">Response is an array of student records</li>
+        </ul>
+
+        <div class="req-row" style="margin-top:14px;"><span class="method post">POST</span> <strong>/enroll</strong></div>
+        <ul class="assert-list">
+          <li class="assert-pass">Status code is 201</li>
+          <li class="assert-pass">Response contains enrollmentId and studentId</li>
+        </ul>
+
+        <div class="req-row" style="margin-top:14px;"><span class="method get">GET</span> <strong>/grades</strong></div>
+        <ul class="assert-list">
+          <li class="assert-pass">Status code is 200</li>
+          <li class="assert-fail">Response time is below 200ms</li>
+        </ul>
+
+        <div class="req-row" style="margin-top:14px;"><span class="method put">PUT</span> <strong>/students/:id/profile</strong></div>
+        <ul class="assert-list">
+          <li class="assert-pass">Status code is 200</li>
+          <li class="assert-pass">Updated email is reflected in response</li>
+        </ul>
+
+        <div class="req-row" style="margin-top:14px;"><span class="method delete">DELETE</span> <strong>/records/:id</strong></div>
+        <ul class="assert-list">
+          <li class="assert-pass">Status code is 204</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>Test Run Metrics</h2>
+          <span class="eyebrow">Collection Runner</span>
+        </div>
+        <div class="metrics-row">
+          <div class="donut-wrap">
+            <canvas id="testDonut" aria-label="Donut chart showing 8 of 9 assertions passed" role="img"></canvas>
+            <div class="donut-center"><span class="num">8/9</span><span class="lbl">Passed</span></div>
+          </div>
+          <div style="flex:1; min-width:160px;">
+            <table class="run-table">
+              <tbody>
+                <tr><td>Requests run</td><td>5</td></tr>
+                <tr><td>Assertions</td><td>9</td></tr>
+                <tr><td class="status-ok">Passed</td><td class="status-ok">8</td></tr>
+                <tr><td style="color:var(--red); font-weight:600;">Failed</td><td style="color:var(--red); font-weight:600;">1</td></tr>
+                <tr><td>Avg response time</td><td>164 ms</td></tr>
+                <tr><td>Total run time</td><td>1.2s</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p style="font-size:.8rem; color:var(--ink-soft); margin-top:14px;">
+          The single failing assertion flags <code>GET /grades</code> exceeding its 200ms response-time budget
+          under mock load — tracked for the next sprint.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SPRINT BOARD TAB ===================== -->
+  <section id="panel-sprint" class="tab-panel" role="tabpanel" aria-labelledby="tab-sprint">
+
+    <div class="section-head">
+      <h2>Jira · Sprint 14 Board</h2>
+      <span class="eyebrow">Student Portal Management System</span>
+    </div>
+
+    <div class="board">
+      <div class="board-col">
+        <h3>To Do <span>2</span></h3>
+        <div class="ticket">
+          <span class="key">SP-104</span>
+          <span class="pts">2 pts</span>
+          As an admin, I want to export student records as CSV.
+          <span class="feature-link">→ Portal · Student Records</span>
+        </div>
+        <div class="ticket">
+          <span class="key">SP-107</span>
+          <span class="pts">3 pts</span>
+          As an admin, I want a CI status badge on the README for visibility.
+          <span class="feature-link">→ CI/CD Pipeline</span>
+        </div>
+      </div>
+
+      <div class="board-col">
+        <h3>In Progress <span>2</span></h3>
+        <div class="ticket">
+          <span class="key">SP-101</span>
+          <span class="pts">5 pts</span>
+          As an admin, I want to manage enrollments.
+          <span class="feature-link">→ Portal · Student Records</span>
+        </div>
+        <div class="ticket">
+          <span class="key">SP-102</span>
+          <span class="pts">3 pts</span>
+          As a user, I want to receive notifications.
+          <span class="feature-link">→ Portal · Notifications</span>
+        </div>
+      </div>
+
+      <div class="board-col">
+        <h3>Done <span>3</span></h3>
+        <div class="ticket">
+          <span class="key">SP-100</span>
+          <span class="pts">5 pts</span>
+          As a student, I want to view my grades dashboard.
+          <span class="feature-link">→ Portal · Grade Distribution</span>
+        </div>
+        <div class="ticket">
+          <span class="key">SP-103</span>
+          <span class="pts">8 pts</span>
+          As a DevOps engineer, I want automated CI/CD on push to main.
+          <span class="feature-link">→ CI/CD Pipeline</span>
+        </div>
+        <div class="ticket">
+          <span class="key">SP-106</span>
+          <span class="pts">5 pts</span>
+          As a QA engineer, I want automated API test coverage with metrics.
+          <span class="feature-link">→ API Tests</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Student Portal Management System — Frontend Dashboard Demo · PSEE: Plan · Source · Execute · Evidence</footer>
+</div>
+
+<script>
+  // ---------- Tab switching ----------
+  const tabs = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.tab-panel');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.setAttribute('aria-selected', 'false'));
+      panels.forEach(p => p.classList.remove('active'));
+      tab.setAttribute('aria-selected', 'true');
+      document.getElementById(tab.getAttribute('aria-controls')).classList.add('active');
+    });
+  });
+
+  // ---------- Chart.js setup ----------
+  const inkSoft = '#5B6B72';
+  Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+  Chart.defaults.font.size = 11;
+  Chart.defaults.color = inkSoft;
+
+  new Chart(document.getElementById('enrollChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Comp Sci', 'Electronics', 'Mechanical', 'Economics', 'Mathematics', 'History'],
+      datasets: [{
+        label: 'Enrolled students',
+        data: [320, 240, 180, 150, 130, 90],
+        backgroundColor: '#2F5D50',
+        borderRadius: 4,
+        maxBarThickness: 36
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#D6DCD6' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('gradeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['A', 'B', 'C', 'D', 'F'],
+      datasets: [{
+        data: [35, 40, 18, 5, 2],
+        backgroundColor: ['#2F5D50', '#3C5A78', '#E0A458', '#C1543C', '#A6ADB4'],
+        borderWidth: 2,
+        borderColor: '#FFFFFF'
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '62%',
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+    }
+  });
+
+  new Chart(document.getElementById('testDonut'), {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [8, 1],
+        backgroundColor: ['#3E8160', '#C1543C'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '70%',
+      plugins: { legend: { display: false }, tooltip: { enabled: false } }
+    }
+  });
+</script>
+</body>
+</html>

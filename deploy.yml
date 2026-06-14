@@ -1,0 +1,110 @@
+name: Deploy Student Portal Frontend
+
+# Triggered on every push to main (PSEE: Plan -> Source -> Execute -> Evidence)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+
+  # -------------------------------------------------------------------------
+  # STAGE 1: PLAN
+  # Checkout the repo and prepare the environment / dependencies.
+  # -------------------------------------------------------------------------
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+  # -------------------------------------------------------------------------
+  # STAGE 2: SOURCE
+  # Confirm branch/commit metadata so every run is traceable to a commit.
+  # -------------------------------------------------------------------------
+  source:
+    name: Source
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Record source metadata
+        run: |
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "Actor:  ${{ github.actor }}"
+
+  # -------------------------------------------------------------------------
+  # STAGE 3: EXECUTE
+  # Lint, build, and test the frontend bundle.
+  # -------------------------------------------------------------------------
+  execute:
+    name: Execute
+    needs: source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Run tests
+        run: npm test -- --ci
+
+  # -------------------------------------------------------------------------
+  # STAGE 4: EVIDENCE
+  # Upload the build as an artifact and deploy it, so each run leaves
+  # verifiable evidence of a successful deployment.
+  # -------------------------------------------------------------------------
+  evidence:
+    name: Evidence
+    needs: execute
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build output
+        run: echo "Build artifacts already produced in the execute stage"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-portal-build
+          path: dist/
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+
+      - name: Record deployment evidence
+        run: |
+          echo "Deployment evidence for run ${{ github.run_id }}"
+          echo "Commit ${{ github.sha }} deployed from ${{ github.ref_name }}"
